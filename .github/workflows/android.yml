@@ -8,6 +8,9 @@ on:
       - '**.zip'
       - '.github/workflows/android.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -55,7 +58,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Fix actual Java compatibility
+      - name: Fix Java compatibility
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -98,10 +101,23 @@ jobs:
 
           gradle assembleDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Find APK
+        id: apk
+        run: |
+          APK=$(find source -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK not found."
+            exit 1
+          fi
+
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Publish APK Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: CraftServers-APK
-          path: source/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          tag_name: craftservers-${{ github.run_number }}
+          name: CraftServers Build ${{ github.run_number }}
+          files: ${{ steps.apk.outputs.path }}
+          make_latest: true
           
