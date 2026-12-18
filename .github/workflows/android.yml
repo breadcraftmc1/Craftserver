@@ -23,12 +23,10 @@ jobs:
       - name: Extract project ZIP
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
-
           if [ -z "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found."
             exit 1
           fi
-
           mkdir source
           unzip -q "$ZIP_FILE" -d source
 
@@ -41,14 +39,11 @@ jobs:
       - name: Configure Android SDK
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-
           if [ -z "$SDKMANAGER" ]; then
             echo "ERROR: sdkmanager not found."
             exit 1
           fi
-
           yes | "$SDKMANAGER" --licenses || true
-
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
@@ -56,17 +51,57 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Fix Java and Kotlin compatibility
+      - name: Inspect project files
         run: |
-          find source -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -exec sed -i \
-            -e 's/VERSION_1_8/VERSION_17/g' \
-            -e 's/jvmTarget = "1.8"/jvmTarget = "17"/g' \
-            -e "s/jvmTarget = '1.8'/jvmTarget = '17'/g" {} +
+          find source -type f \( -name "*.gradle" -o -name "*.gradle.kts" \) -print
+
+      - name: Fix JVM compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          for path in Path("source").rglob("*"):
+              if path.name not in ("build.gradle", "build.gradle.kts"):
+                  continue
+
+              content = path.read_text()
+              original = content
+
+              content = re.sub(
+                  r'(?m)(sourceCompatibility\s*=\s*)VERSION_1_8',
+                  r'\1VERSION_17', content
+              )
+              content = re.sub(
+                  r'(?m)(targetCompatibility\s*=\s*)VERSION_1_8',
+                  r'\1VERSION_17', content
+              )
+              content = re.sub(
+                  r'(?m)(sourceCompatibility\s*=\s*)JavaVersion\.VERSION_1_8',
+                  r'\1JavaVersion.VERSION_17', content
+              )
+              content = re.sub(
+                  r'(?m)(targetCompatibility\s*=\s*)JavaVersion\.VERSION_1_8',
+                  r'\1JavaVersion.VERSION_17', content
+              )
+              content = re.sub(
+                  r'(?m)(jvmTarget\s*=\s*["\'])1\.8(["\'])',
+                  r'\g<1>17\2', content
+              )
+              content = re.sub(
+                  r'(?m)(VERSION_1_8)',
+                  'VERSION_17', content
+              )
+
+              if content != original:
+                  path.write_text(content)
+                  print("Updated:", path)
+
+          PY
 
       - name: Build APK
         run: |
           SETTINGS_FILE=$(find source \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)
-
           if [ -z "$SETTINGS_FILE" ]; then
             echo "ERROR: Gradle project not found."
             exit 1
@@ -74,7 +109,6 @@ jobs:
 
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJECT_DIR"
-
           gradle assembleDebug
 
       - name: Upload APK
