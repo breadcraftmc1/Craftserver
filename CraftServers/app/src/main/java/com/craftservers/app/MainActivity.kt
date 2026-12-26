@@ -124,8 +124,22 @@ class MainActivity : ComponentActivity() {
                                 Text("DREAM CITY", color = Green, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                                 Text("Servers", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                             }
-                            TextButton(onClick = { refreshAll() }, enabled = !busy) {
-                                Text(if (busy) "Checking…" else "↻ Refresh", color = Green)
+                            Surface(
+                                modifier = Modifier.hazeEffect(
+                                    state = hazeState,
+                                    style = HazeStyle(
+                                        backgroundColor = Color(0x332D5145),
+                                        tint = HazeTint(Color(0x22FFFFFF)),
+                                        blurRadius = 18.dp,
+                                        noiseFactor = 0.10f
+                                    )
+                                ).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50)),
+                                color = Color(0x332D5145),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                TextButton(onClick = { refreshAll() }, enabled = !busy) {
+                                    Text(if (busy) "Checking…" else "↻ Refresh", color = Color.White)
+                                }
                             }
                         }
                         Spacer(Modifier.height(18.dp))
@@ -167,15 +181,71 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Button(
-                            onClick = { showAdd = true },
-                            modifier = Modifier.fillMaxWidth().height(54.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Color(0xFF102010)),
-                            shape = RoundedCornerShape(16.dp)
+                        // Floating Telegram-inspired liquid-glass action dock.
+                        Box(
+                            Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                                .hazeEffect(
+                                    state = hazeState,
+                                    style = HazeStyle(
+                                        backgroundColor = Color(0x5520342D),
+                                        tint = HazeTint(Color(0x33FFFFFF)),
+                                        blurRadius = 34.dp,
+                                        noiseFactor = 0.16f
+                                    )
+                                )
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0x66FFFFFF), Color(0x332D5145), Color(0x5520342D))
+                                    ),
+                                    RoundedCornerShape(28.dp)
+                                )
+                                .border(
+                                    1.dp,
+                                    Brush.verticalGradient(listOf(Color(0xAAFFFFFF), Color(0x335D8B76))),
+                                    RoundedCornerShape(28.dp)
+                                )
+                                .padding(8.dp)
                         ) {
-                            Text("+  ADD SERVER", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    color = Color(0x22FFFFFF),
+                                    shape = RoundedCornerShape(20.dp)
+                                ) {
+                                    Row(
+                                        Modifier.padding(vertical = 13.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("▦", color = Color.White, fontSize = 17.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("MY SERVERS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+                                Surface(
+                                    modifier = Modifier.weight(1.15f)
+                                        .clickable { showAdd = true }
+                                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(20.dp)),
+                                    color = Color(0x6675D99A),
+                                    shape = RoundedCornerShape(20.dp)
+                                ) {
+                                    Row(
+                                        Modifier.padding(vertical = 13.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("+", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Light)
+                                        Spacer(Modifier.width(7.dp))
+                                        Text("ADD SERVER", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+                            }
                         }
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(8.dp))
                         }
                     }
                 }
@@ -233,8 +303,8 @@ private fun ServerCard(server: McServer, hazeState: HazeState, onClick: () -> Un
                     noiseFactor = 0.12f
                 )
             )
-            .background(Brush.linearGradient(listOf(Color(0x66FFFFFF), GlassTop, GlassBottom, Color(0x332E5143))), RoundedCornerShape(20.dp))
-            .border(1.dp, Brush.linearGradient(listOf(Color(0x99D7FFE4), Color(0x2257A77B))), RoundedCornerShape(20.dp))
+            .background(Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x223D6B59), Color(0x5530473D))), RoundedCornerShape(24.dp))
+            .border(1.dp, Brush.linearGradient(listOf(Color(0xBBFFFFFF), Color(0x447FB99A), Color(0x226B9B84))), RoundedCornerShape(24.dp))
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         shape = RoundedCornerShape(20.dp)
