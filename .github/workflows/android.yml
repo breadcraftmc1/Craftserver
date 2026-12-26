@@ -1,11 +1,10 @@
-
 name: Build CraftServers APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - '**.zip'
+      - 'CraftServers/**'
       - '.github/workflows/android.yml'
 
 permissions:
@@ -14,7 +13,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -23,43 +21,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
+      - name: Verify Android project
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
-
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: Project ZIP not found."
-            exit 1
-          fi
-
-          mkdir source
-          unzip -q "$ZIP_FILE" -d source
-
-      - name: Save extracted project into branch
-        run: |
-          rm -rf CraftServers
-          cp -a source/CraftServers CraftServers
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CraftServers
-          if ! git diff --cached --quiet; then
-            git commit -m "Add extracted Android source for version 5"
-            git push origin HEAD:version-5-liquid-glass
-          fi
-
-      - name: Inspect Android project sources
-        run: |
-          echo '--- PROJECT FILES ---'
-          find source -maxdepth 5 -type f | sort | head -n 250
-          echo '--- GRADLE CONFIG ---'
-          find source -type f \( -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -print -exec sed -n '1,240p' {} \;
-          echo '--- KOTLIN SOURCES ---'
-          find source -type f -name '*.kt' -print | while read f; do
-            echo "--- $f ---"
-            sed -n '1,280p' "$f"
-          done
-          echo '--- XML RESOURCES ---'
-          find source -type f -name '*.xml' | grep -E 'AndroidManifest|res/layout|res/drawable|res/values' | head -n 50
+          test -f CraftServers/settings.gradle.kts
+          test -f CraftServers/app/src/main/java/com/craftservers/app/MainActivity.kt
+          find CraftServers -maxdepth 5 -type f | sort | head -n 150
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -70,12 +36,10 @@ jobs:
       - name: Configure Android SDK
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-
           if [ -z "$SDKMANAGER" ]; then
             echo "ERROR: sdkmanager not found."
             exit 1
           fi
-
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
@@ -88,62 +52,38 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-
-          files = list(Path("source").rglob("app/build.gradle.kts"))
-
-          if not files:
-              raise SystemExit("ERROR: app/build.gradle.kts not found")
-
-          for path in files:
-              content = path.read_text()
-
-              if "compileOptions" not in content:
-                  content = content.replace(
-                      "android {",
-                      """android {
+          path = Path("CraftServers/app/build.gradle.kts")
+          content = path.read_text()
+          if "compileOptions" not in content:
+              content = content.replace(
+                  "android {",
+                  """android {
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
           """,
-                      1
-                  )
-
+                  1
+              )
               path.write_text(content)
-              print("Java compatibility fixed in:", path)
           PY
 
       - name: Build APK
-        run: |
-          SETTINGS_FILE=$(find source \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)
-
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: Gradle project not found."
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          cd "$PROJECT_DIR"
-
-          gradle assembleDebug
+        working-directory: CraftServers
+        run: gradle assembleDebug
 
       - name: Find APK
         id: apk
         run: |
-          APK=$(find source -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
-
-          if [ -z "$APK" ]; then
-            echo "ERROR: APK not found."
-            exit 1
-          fi
-
+          APK="CraftServers/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
 
       - name: Publish APK Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: craftservers-${{ github.run_number }}
-          name: CraftServers Build ${{ github.run_number }}
+          tag_name: craftservers-v5-${{ github.run_number }}
+          name: Dream City CraftServers v5 Build ${{ github.run_number }}
           files: ${{ steps.apk.outputs.path }}
           make_latest: true
-          
+          overwrite_files: true
