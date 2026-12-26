@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -100,6 +102,7 @@ class MainActivity : ComponentActivity() {
             var busy by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             val hazeState = rememberHazeState(blurEnabled = true)
+            val serverListState = rememberLazyListState()
 
             fun save(list: List<McServer>) {
                 servers = list
@@ -185,7 +188,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         } else {
-                            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LazyColumn(state = serverListState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 itemsIndexed(servers, key = { _, server -> server.id }) { index, server ->
                                     ServerCard(
                                         server,
@@ -249,7 +252,9 @@ class MainActivity : ComponentActivity() {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Surface(
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).clickable {
+                                        scope.launch { serverListState.animateScrollToItem(0) }
+                                    }.border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(20.dp)),
                                     color = Color(0x22FFFFFF),
                                     shape = RoundedCornerShape(20.dp)
                                 ) {
@@ -258,7 +263,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        GlassIconBadge(Icons.Filled.Refresh, "Servers", Color.White, 32)
+                                        GlassIconBadge(Icons.Filled.List, "My servers", Color.White, 32)
                                         Spacer(Modifier.width(8.dp))
                                         Text("MY SERVERS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
@@ -318,6 +323,7 @@ class MainActivity : ComponentActivity() {
                     selected?.let { server ->
                         ServerDetailsSheet(
                             server = servers.firstOrNull { it.id == server.id } ?: server,
+                            hazeState = hazeState,
                             onDismiss = { selected = null },
                             onRefresh = {
                                 scope.launch {
@@ -527,16 +533,28 @@ private fun AddServerDialog(onDismiss: () -> Unit, onAdd: (String, String, Int) 
 
 @Composable
 private fun ServerDetailsSheet(
-    server: McServer, onDismiss: () -> Unit, onRefresh: () -> Unit, onDelete: () -> Unit
+    server: McServer, hazeState: HazeState, onDismiss: () -> Unit, onRefresh: () -> Unit, onDelete: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().fillMaxHeight(0.76f),
-        color = Color(0xF21B3029),
+        modifier = Modifier.fillMaxWidth().fillMaxHeight(0.76f)
+            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+            .hazeEffect(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = Color(0x5520342D),
+                    tint = HazeTint(Color(0x44FFFFFF)),
+                    blurRadius = 52.dp,
+                    noiseFactor = 0.22f
+                )
+            ),
+        color = Color(0xB91B3029),
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x88FFFFFF))
+        border = androidx.compose.foundation.BorderStroke(1.dp, Brush.verticalGradient(listOf(Color(0xEEFFFFFF), Color(0x558FFFC2), Color(0x2230473D))))
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 16.dp)) {
-            Box(Modifier.width(42.dp).height(5.dp).align(Alignment.CenterHorizontally).background(Color(0x99FFFFFF), RoundedCornerShape(50)))
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x44FFFFFF), Color(0x221D493A), Color(0x5530473D)))).padding(horizontal = 22.dp, vertical = 16.dp)) {
+            Box(Modifier.width(42.dp).height(5.dp).align(Alignment.CenterHorizontally).background(Color(0xCCFFFFFF), RoundedCornerShape(50)))
+            Spacer(Modifier.height(5.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x99FFFFFF), Color(0x55A4FFD0), Color.Transparent))))
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ServerIcon(server.favicon, Modifier.size(42.dp))
