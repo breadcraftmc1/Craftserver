@@ -4,17 +4,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -37,10 +40,12 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import org.json.JSONArray
 
-private val Bg = Color(0xFF101812)
-private val Panel = Color(0xFF1B2920)
-private val Green = Color(0xFF75D66B)
-private val Muted = Color(0xFFA8B7AA)
+private val Bg = Color(0xFF07130F)
+private val Panel = Color(0xD91B3029)
+private val Green = Color(0xFF8DF5A2)
+private val Muted = Color(0xFFB8CBC0)
+private val GlassTop = Color(0x663B6654)
+private val GlassBottom = Color(0x33243F35)
 
 data class McServer(
     val id: Long,
@@ -74,7 +79,7 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().putString("servers", encodeServers(list)).apply()
             }
             fun refreshAll() {
-                if (busy) return
+                if (busy || servers.isEmpty()) return
                 busy = true
                 scope.launch {
                     val updated = withContext(Dispatchers.IO) {
@@ -85,12 +90,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            LaunchedEffect(Unit) { refreshAll() }
+
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Green, background = Bg, surface = Panel,
                 onBackground = Color.White, onSurface = Color.White
             )) {
                 Surface(Modifier.fillMaxSize(), color = Bg) {
-                    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10251D), Bg, Color(0xFF050B09))).padding(horizontal = 18.dp)) {
                         Spacer(Modifier.height(22.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -118,8 +125,23 @@ class MainActivity : ComponentActivity() {
                             }
                         } else {
                             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(servers, key = { it.id }) { server ->
-                                    ServerCard(server, onClick = { selected = server })
+                                itemsIndexed(servers, key = { _, server -> server.id }) { index, server ->
+                                    ServerCard(
+                                        server,
+                                        onClick = { selected = server },
+                                        onMoveUp = {
+                                            if (index > 0) save(servers.toMutableList().apply {
+                                                val item = removeAt(index)
+                                                add(index - 1, item)
+                                            })
+                                        },
+                                        onMoveDown = {
+                                            if (index < servers.lastIndex) save(servers.toMutableList().apply {
+                                                val item = removeAt(index)
+                                                add(index + 1, item)
+                                            })
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -177,11 +199,14 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ServerCard(server: McServer, onClick: () -> Unit) {
+private fun ServerCard(server: McServer, onClick: () -> Unit, onMoveUp: () -> Unit, onMoveDown: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        shape = RoundedCornerShape(18.dp)
+        modifier = Modifier.fillMaxWidth()
+            .background(Brush.linearGradient(listOf(GlassTop, GlassBottom, Color(0x222E5143))), RoundedCornerShape(20.dp))
+            .border(1.dp, Brush.linearGradient(listOf(Color(0x99D7FFE4), Color(0x2257A77B))), RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -203,7 +228,20 @@ private fun ServerCard(server: McServer, onClick: () -> Unit) {
             }
             if (server.sample.isNotEmpty()) {
                 Spacer(Modifier.height(9.dp))
-                Text(server.sample.take(5).joinToString("  •  "), color = Muted, fontSize = 11.sp, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    server.sample.take(4).forEachIndexed { index, player ->
+                        if (index > 0) Text(" • ", color = Muted, fontSize = 11.sp)
+                        MinecraftNameText(player, 11)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onMoveUp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text("↑ Move up", color = Muted, fontSize = 11.sp)
+                }
+                TextButton(onClick = onMoveDown, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text("↓ Move down", color = Muted, fontSize = 11.sp)
+                }
             }
         }
     }
@@ -338,7 +376,7 @@ private fun ServerDetailsDialog(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("●", color = Green, fontSize = 9.sp)
                             Spacer(Modifier.width(8.dp))
-                            Text(player, color = Color.White, fontSize = 13.sp)
+                            MinecraftNameText(player, 13)
                         }
                     }
                 }
@@ -359,7 +397,7 @@ private fun ServerDetailsDialog(
 private fun MinecraftMotd(raw: String) {
     val annotated = remember(raw) { parseMinecraftMotd(raw) }
     Surface(
-        color = Color(0xFF26372B),
+        color = Color(0xCC263D32),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -371,6 +409,16 @@ private fun MinecraftMotd(raw: String) {
             color = Color(0xFFE8F0E9)
         )
     }
+}
+
+@Composable
+private fun MinecraftNameText(raw: String, size: Int) {
+    Text(
+        text = remember(raw) { parseMinecraftMotd(raw) },
+        color = Color.White,
+        fontSize = size.sp,
+        maxLines = 1
+    )
 }
 
 private data class MotdStyle(
