@@ -309,7 +309,7 @@ class MainActivity : ComponentActivity() {
             BackHandler(selected != null) { selected = null }
             AnimatedVisibility(
                 visible = selected != null,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.fillMaxSize(),
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
             ) {
