@@ -3,6 +3,12 @@ package com.craftservers.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +49,9 @@ import org.json.JSONObject
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetSocketAddress
+import java.net.InetAddress
+import java.net.HttpURLConnection
+import java.net.URL
 import java.net.Socket
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -72,7 +81,10 @@ data class McServer(
     val sample: List<String> = emptyList(),
     val motd: String = "",
     val checked: Boolean = false,
-    val favicon: String? = null
+    val favicon: String? = null,
+    val country: String? = null,
+    val region: String? = null,
+    val countryCode: String? = null
 )
 
 class MainActivity : ComponentActivity() {
@@ -178,7 +190,16 @@ class MainActivity : ComponentActivity() {
                                     ServerCard(
                                         server,
                                         hazeState = hazeState,
-                                        onClick = { selected = server },
+                                        onClick = {
+                                            selected = server
+                                            scope.launch {
+                                                val geo = withContext(Dispatchers.IO) { lookupServerLocation(server.host) }
+                                                val current = servers.firstOrNull { it.id == server.id } ?: server
+                                                val updated = current.copy(country = geo?.first, region = geo?.second, countryCode = geo?.third)
+                                                save(servers.map { if (it.id == server.id) updated else it })
+                                                selected = updated
+                                            }
+                                        },
                                         onMoveUp = {
                                             if (index > 0) save(servers.toMutableList().apply {
                                                 val item = removeAt(index)
@@ -285,22 +306,33 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            selected?.let { server ->
-                ServerDetailsDialog(
-                    server = servers.firstOrNull { it.id == server.id } ?: server,
-                    onDismiss = { selected = null },
-                    onRefresh = {
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) { pingServer(server) }
-                            save(servers.map { if (it.id == result.id) result else it })
-                            selected = result
-                        }
-                    },
-                    onDelete = {
-                        save(servers.filterNot { it.id == server.id })
-                        selected = null
+            BackHandler(selected != null) { selected = null }
+            AnimatedVisibility(
+                visible = selected != null,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { selected = null })
+                    selected?.let { server ->
+                        ServerDetailsSheet(
+                            server = servers.firstOrNull { it.id == server.id } ?: server,
+                            onDismiss = { selected = null },
+                            onRefresh = {
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) { pingServer(server) }
+                                    save(servers.map { if (it.id == result.id) result else it })
+                                    selected = result
+                                }
+                            },
+                            onDelete = {
+                                save(servers.filterNot { it.id == server.id })
+                                selected = null
+                            }
+                        )
                     }
-                )
+                }
             }
         }
     }
@@ -494,54 +526,84 @@ private fun AddServerDialog(onDismiss: () -> Unit, onAdd: (String, String, Int) 
 }
 
 @Composable
-private fun ServerDetailsDialog(
+private fun ServerDetailsSheet(
     server: McServer, onDismiss: () -> Unit, onRefresh: () -> Unit, onDelete: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Panel,
-        title = {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ServerIcon(server.favicon, Modifier.size(42.dp))
-                    Spacer(Modifier.width(10.dp))
+    Surface(
+        modifier = Modifier.fillMaxWidth().fillMaxHeight(0.76f),
+        color = Color(0xF21B3029),
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x88FFFFFF))
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 16.dp)) {
+            Box(Modifier.width(42.dp).height(5.dp).align(Alignment.CenterHorizontally).background(Color(0x99FFFFFF), RoundedCornerShape(50)))
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ServerIcon(server.favicon, Modifier.size(42.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
                     Text(server.name, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("${server.host}:${server.port}", color = Muted, fontSize = 12.sp)
                 }
-                Text("${server.host}:${server.port}", color = Muted, fontSize = 12.sp)
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatusPill(server.online, server.checked)
-                Text(
-                    if (server.online) "${server.players} players online / ${server.maxPlayers} slots"
-                    else if (server.checked) "Server is offline or did not respond."
-                    else "Server has not been checked yet.",
-                    color = Color.White, fontSize = 14.sp
-                )
-                Text("PLAYER SAMPLE", color = Muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
-                if (server.sample.isEmpty()) {
-                    Text("No player names were provided by this server.", color = Muted, fontSize = 12.sp)
-                } else {
-                    server.sample.take(12).forEach { player ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("●", color = Green, fontSize = 9.sp)
-                            Spacer(Modifier.width(8.dp))
-                            MinecraftNameText(player, 13)
-                        }
-                    }
-                }
-                if (server.motd.isNotBlank()) MinecraftMotd(server.motd)
             }
-        },
-        confirmButton = { TextButton(onClick = onRefresh) { GlassIconBadge(Icons.Filled.Refresh, "Refresh", Green, 30); Spacer(Modifier.width(5.dp)); Text("REFRESH", color = Green) } },
-        dismissButton = {
-            Row {
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(server.countryCode?.takeIf { it.isNotBlank() }?.let { countryFlagEmoji(it) } ?: "🌐", fontSize = 28.sp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(server.country ?: "Country lookup pending…", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(server.region ?: "Region not available yet", color = Muted, fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = Color(0x44FFFFFF))
+            Spacer(Modifier.height(12.dp))
+            Text(if (server.online) "${server.players} players online / ${server.maxPlayers} slots" else if (server.checked) "Server is offline or did not respond." else "Server has not been checked yet.", color = Color.White, fontSize = 14.sp)
+            Spacer(Modifier.height(12.dp))
+            Text("PLAYER SAMPLE", color = Muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
+            if (server.sample.isEmpty()) Text("No player names were provided by this server.", color = Muted, fontSize = 12.sp)
+            else server.sample.take(12).forEach { player ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("●", color = Green, fontSize = 9.sp)
+                    Spacer(Modifier.width(8.dp))
+                    MinecraftNameText(player, 13)
+                }
+            }
+            if (server.motd.isNotBlank()) MinecraftMotd(server.motd)
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onDelete) { GlassIconBadge(Icons.Filled.Delete, "Delete", Color(0xFFFF7777), 30); Spacer(Modifier.width(4.dp)); Text("DELETE", color = Color(0xFFFF7777)) }
-                TextButton(onClick = onDismiss) { GlassIconBadge(Icons.Filled.Close, "Close", Muted, 30); Spacer(Modifier.width(4.dp)); Text("CLOSE", color = Muted) }
+                Row {
+                    TextButton(onClick = onRefresh) { GlassIconBadge(Icons.Filled.Refresh, "Refresh", Green, 30); Spacer(Modifier.width(5.dp)); Text("REFRESH", color = Green) }
+                    TextButton(onClick = onDismiss) { GlassIconBadge(Icons.Filled.Close, "Close", Muted, 30); Spacer(Modifier.width(4.dp)); Text("CLOSE", color = Muted) }
+                }
             }
         }
-    )
+    }
+}
+
+private fun countryFlagEmoji(code: String): String =
+    code.uppercase().take(2).map { char ->
+        String(Character.toChars(0x1F1E6 + (char.code - 'A'.code)))
+    }.joinToString("")
+
+private fun lookupServerLocation(host: String): Triple<String, String, String>? {
+    return try {
+        val ip = InetAddress.getByName(host).hostAddress ?: return null
+        val connection = (URL("https://ipwho.is/$ip").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 5000
+            readTimeout = 5000
+            requestMethod = "GET"
+        }
+        val json = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
+        connection.disconnect()
+        if (!json.optBoolean("success", false)) null else Triple(
+            json.optString("country").takeIf { it.isNotBlank() } ?: "Unknown country",
+            json.optString("region").takeIf { it.isNotBlank() } ?: "",
+            json.optString("country_code").takeIf { it.isNotBlank() } ?: ""
+        )
+    } catch (_: Exception) { null }
 }
 
 @Composable
@@ -758,7 +820,7 @@ private fun DataInputStream.readVarInt(): Int {
 private fun encodeServers(list: List<McServer>): String {
     val array = JSONArray()
     list.forEach {
-        array.put(JSONObject().put("id", it.id).put("name", it.name).put("host", it.host).put("port", it.port).put("favicon", it.favicon ?: JSONObject.NULL))
+        array.put(JSONObject().put("id", it.id).put("name", it.name).put("host", it.host).put("port", it.port).put("favicon", it.favicon ?: JSONObject.NULL).put("country", it.country ?: JSONObject.NULL).put("region", it.region ?: JSONObject.NULL).put("countryCode", it.countryCode ?: JSONObject.NULL))
     }
     return array.toString()
 }
@@ -772,7 +834,10 @@ private fun loadServers(raw: String): List<McServer> {
                 name = obj.optString("name"),
                 host = obj.optString("host"),
                 port = obj.optInt("port", 25565),
-                favicon = if (obj.isNull("favicon")) null else obj.optString("favicon").takeIf { it.startsWith("data:image") }
+                favicon = if (obj.isNull("favicon")) null else obj.optString("favicon").takeIf { it.startsWith("data:image") },
+                country = if (obj.isNull("country")) null else obj.optString("country"),
+                region = if (obj.isNull("region")) null else obj.optString("region"),
+                countryCode = if (obj.isNull("countryCode")) null else obj.optString("countryCode")
             )
         }
     } catch (_: Exception) { emptyList() }
