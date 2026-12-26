@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -189,8 +190,8 @@ class MainActivity : ComponentActivity() {
                                     style = HazeStyle(
                                         backgroundColor = Color(0x5520342D),
                                         tint = HazeTint(Color(0x33FFFFFF)),
-                                        blurRadius = 34.dp,
-                                        noiseFactor = 0.16f
+                                        blurRadius = 48.dp,
+                                        noiseFactor = 0.20f
                                     )
                                 )
                                 .background(
@@ -298,13 +299,13 @@ private fun ServerCard(server: McServer, hazeState: HazeState, onClick: () -> Un
                 state = hazeState,
                 style = HazeStyle(
                     backgroundColor = Color(0x55243F35),
-                    tint = HazeTint(Color(0x22FFFFFF)),
-                    blurRadius = 26.dp,
-                    noiseFactor = 0.12f
+                    tint = HazeTint(Color(0x55FFFFFF)),
+                    blurRadius = 42.dp,
+                    noiseFactor = 0.20f
                 )
             )
-            .background(Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x223D6B59), Color(0x5530473D))), RoundedCornerShape(24.dp))
-            .border(1.dp, Brush.linearGradient(listOf(Color(0xBBFFFFFF), Color(0x447FB99A), Color(0x226B9B84))), RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0x66FFFFFF), Color(0x332D6650), Color(0x6630473D))), RoundedCornerShape(24.dp))
+            .border(1.4.dp, Brush.linearGradient(listOf(Color(0xDDFFFFFF), Color(0x668FFFC2), Color(0x447FB9FF))), RoundedCornerShape(24.dp))
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         shape = RoundedCornerShape(20.dp)
@@ -360,11 +361,11 @@ private fun ServerIcon(dataUri: String?, modifier: Modifier = Modifier) {
         } catch (_: Exception) { null }
     }
     Box(
-        modifier.background(Color(0xFF2C4932), RoundedCornerShape(12.dp)),
+        modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF2C4932)),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = "Server icon", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(bitmap = bitmap, contentDescription = "Server icon", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
         } else {
             Text("▦", color = Green, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         }
