@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
@@ -147,7 +148,7 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 TextButton(onClick = { refreshAll() }, enabled = !busy) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        GlassIconBadge(Icons.Filled.Refresh, "Refresh", Color.White, 34)
                                         Spacer(Modifier.width(6.dp))
                                         Text(if (busy) "Checking…" else "Refresh", color = Color.White)
                                     }
@@ -163,7 +164,7 @@ class MainActivity : ComponentActivity() {
                         if (servers.isEmpty()) {
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Filled.Add, contentDescription = null, tint = Green, modifier = Modifier.size(48.dp))
+                                    GlassIconBadge(Icons.Filled.Add, "Add server", Green, 64)
                                     Spacer(Modifier.height(8.dp))
                                     Text("No servers yet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text("Add a Minecraft Java server to get started.", color = Muted, fontSize = 13.sp)
@@ -233,7 +234,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Filled.Refresh, contentDescription = "Servers", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        GlassIconBadge(Icons.Filled.Refresh, "Servers", Color.White, 32)
                                         Spacer(Modifier.width(8.dp))
                                         Text("MY SERVERS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
@@ -250,7 +251,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Filled.Add, contentDescription = "Add server", tint = Color.White, modifier = Modifier.size(21.dp))
+                                        GlassIconBadge(Icons.Filled.Add, "Add server", Color.White, 34)
                                         Spacer(Modifier.width(7.dp))
                                         Text("ADD SERVER", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
@@ -302,6 +303,39 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
+@Composable
+private fun GlassIconBadge(
+    imageVector: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    size: Int
+) {
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .clip(RoundedCornerShape(50))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0x66FFFFFF), Color(0x332D6650), Color(0x5530473D))
+                )
+            )
+            .border(
+                1.dp,
+                Brush.linearGradient(listOf(Color(0xCCFFFFFF), Color(0x558FFFC2))),
+                RoundedCornerShape(50)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size((size * 0.52f).dp)
+        )
+    }
+}
+
 @Composable
 private fun ServerCard(server: McServer, hazeState: HazeState, onClick: () -> Unit, onMoveUp: () -> Unit, onMoveDown: () -> Unit) {
     Card(
@@ -350,10 +384,10 @@ private fun ServerCard(server: McServer, hazeState: HazeState, onClick: () -> Un
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onMoveUp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.ArrowUpward, contentDescription = "Move up", tint = Muted, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Move up", color = Muted, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { GlassIconBadge(Icons.Filled.ArrowUpward, "Move up", Muted, 30); Spacer(Modifier.width(4.dp)); Text("Move up", color = Muted, fontSize = 11.sp) }
                 }
                 TextButton(onClick = onMoveDown, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.ArrowDownward, contentDescription = "Move down", tint = Muted, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Move down", color = Muted, fontSize = 11.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { GlassIconBadge(Icons.Filled.ArrowDownward, "Move down", Muted, 30); Spacer(Modifier.width(4.dp)); Text("Move down", color = Muted, fontSize = 11.sp) }
                 }
             }
         }
@@ -496,11 +530,11 @@ private fun ServerDetailsDialog(
                 if (server.motd.isNotBlank()) MinecraftMotd(server.motd)
             }
         },
-        confirmButton = { TextButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(5.dp)); Text("REFRESH", color = Green) } },
+        confirmButton = { TextButton(onClick = onRefresh) { GlassIconBadge(Icons.Filled.Refresh, "Refresh", Green, 30); Spacer(Modifier.width(5.dp)); Text("REFRESH", color = Green) } },
         dismissButton = {
             Row {
-                TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = null, tint = Color(0xFFFF7777), modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("DELETE", color = Color(0xFFFF7777)) }
-                TextButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("CLOSE", color = Muted) }
+                TextButton(onClick = onDelete) { GlassIconBadge(Icons.Filled.Delete, "Delete", Color(0xFFFF7777), 30); Spacer(Modifier.width(4.dp)); Text("DELETE", color = Color(0xFFFF7777)) }
+                TextButton(onClick = onDismiss) { GlassIconBadge(Icons.Filled.Close, "Close", Muted, 30); Spacer(Modifier.width(4.dp)); Text("CLOSE", color = Muted) }
             }
         }
     )
