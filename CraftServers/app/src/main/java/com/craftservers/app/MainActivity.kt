@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color.White, onSurface = Color.White
             )) {
                 Surface(Modifier.fillMaxSize(), color = Bg) {
-                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10251D), Bg, Color(0xFF050B09))).padding(horizontal = 18.dp)) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10251D), Bg, Color(0xFF050B09)))).padding(horizontal = 18.dp)) {
                         Spacer(Modifier.height(22.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
