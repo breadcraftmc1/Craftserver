@@ -35,6 +35,18 @@ jobs:
           mkdir source
           unzip -q "$ZIP_FILE" -d source
 
+      - name: Save extracted project into branch
+        run: |
+          rm -rf CraftServers
+          cp -a source/CraftServers CraftServers
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CraftServers
+          if ! git diff --cached --quiet; then
+            git commit -m "Add extracted Android source for version 5"
+            git push origin HEAD:version-5-liquid-glass
+          fi
+
       - name: Inspect Android project sources
         run: |
           echo '--- PROJECT FILES ---'
