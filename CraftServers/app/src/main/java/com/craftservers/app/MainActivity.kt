@@ -134,7 +134,9 @@ class MainActivity : ComponentActivity() {
                                 Text("Servers", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                             }
                             Surface(
-                                modifier = Modifier.hazeEffect(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .hazeEffect(
                                     state = hazeState,
                                     style = HazeStyle(
                                         backgroundColor = Color(0x332D5145),
@@ -197,6 +199,7 @@ class MainActivity : ComponentActivity() {
                         // Floating Telegram-inspired liquid-glass action dock.
                         Box(
                             Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                                .clip(RoundedCornerShape(28.dp))
                                 .hazeEffect(
                                     state = hazeState,
                                     style = HazeStyle(
@@ -340,6 +343,7 @@ private fun GlassIconBadge(
 private fun ServerCard(server: McServer, hazeState: HazeState, onClick: () -> Unit, onMoveUp: () -> Unit, onMoveDown: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
             .hazeEffect(
                 state = hazeState,
                 style = HazeStyle(
