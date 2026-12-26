@@ -1,6 +1,7 @@
 package com.craftservers.app
 
 import android.os.Bundle
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -17,6 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -96,7 +101,39 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color.White, onSurface = Color.White
             )) {
                 Surface(Modifier.fillMaxSize(), color = Bg) {
-                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10251D), Bg, Color(0xFF050B09)))).padding(horizontal = 18.dp)) {
+                    Box(Modifier.fillMaxSize()) {
+                        // Soft blurred light fields create the Liquid Glass atmosphere.
+                        Box(
+                            Modifier.align(Alignment.TopStart)
+                                .offset(x = (-90).dp, y = 55.dp)
+                                .size(280.dp)
+                                .background(Brush.radialGradient(listOf(Color(0xAA45D889), Color(0x0045D889))), CircleShape)
+                                .graphicsLayer {
+                                    renderEffect = if (Build.VERSION.SDK_INT >= 31)
+                                        BlurEffect(58f, 58f, TileMode.Decal) else null
+                                }
+                        )
+                        Box(
+                            Modifier.align(Alignment.BottomEnd)
+                                .offset(x = 100.dp, y = (-80).dp)
+                                .size(300.dp)
+                                .background(Brush.radialGradient(listOf(Color(0x995B8BFF), Color(0x005B8BFF))), CircleShape)
+                                .graphicsLayer {
+                                    renderEffect = if (Build.VERSION.SDK_INT >= 31)
+                                        BlurEffect(72f, 72f, TileMode.Decal) else null
+                                }
+                        )
+                        Box(
+                            Modifier.align(Alignment.CenterEnd)
+                                .offset(x = 125.dp, y = (-100).dp)
+                                .size(190.dp)
+                                .background(Brush.radialGradient(listOf(Color(0x887CE8D2), Color(0x007CE8D2))), CircleShape)
+                                .graphicsLayer {
+                                    renderEffect = if (Build.VERSION.SDK_INT >= 31)
+                                        BlurEffect(48f, 48f, TileMode.Decal) else null
+                                }
+                        )
+                        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xDD10251D), Color(0xCC07130F), Color(0xE6050B09)))).padding(horizontal = 18.dp)) {
                         Spacer(Modifier.height(22.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -154,6 +191,7 @@ class MainActivity : ComponentActivity() {
                             Text("+  ADD SERVER", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                         }
                         Spacer(Modifier.height(18.dp))
+                        }
                     }
                 }
             }
