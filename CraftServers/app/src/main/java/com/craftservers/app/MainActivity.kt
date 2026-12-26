@@ -12,6 +12,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -139,7 +146,11 @@ class MainActivity : ComponentActivity() {
                                 shape = RoundedCornerShape(50)
                             ) {
                                 TextButton(onClick = { refreshAll() }, enabled = !busy) {
-                                    Text(if (busy) "Checking…" else "↻ Refresh", color = Color.White)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = Color.White, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(if (busy) "Checking…" else "Refresh", color = Color.White)
+                                    }
                                 }
                             }
                         }
@@ -152,7 +163,7 @@ class MainActivity : ComponentActivity() {
                         if (servers.isEmpty()) {
                             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("▦", color = Green, fontSize = 48.sp)
+                                    Icon(Icons.Filled.Add, contentDescription = null, tint = Green, modifier = Modifier.size(48.dp))
                                     Spacer(Modifier.height(8.dp))
                                     Text("No servers yet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text("Add a Minecraft Java server to get started.", color = Muted, fontSize = 13.sp)
@@ -222,7 +233,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("▦", color = Color.White, fontSize = 17.sp)
+                                        Icon(Icons.Filled.Refresh, contentDescription = "Servers", tint = Color.White, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(8.dp))
                                         Text("MY SERVERS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
@@ -239,7 +250,7 @@ class MainActivity : ComponentActivity() {
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("+", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Light)
+                                        Icon(Icons.Filled.Add, contentDescription = "Add server", tint = Color.White, modifier = Modifier.size(21.dp))
                                         Spacer(Modifier.width(7.dp))
                                         Text("ADD SERVER", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
@@ -339,10 +350,10 @@ private fun ServerCard(server: McServer, hazeState: HazeState, onClick: () -> Un
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onMoveUp, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text("↑ Move up", color = Muted, fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.ArrowUpward, contentDescription = "Move up", tint = Muted, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Move up", color = Muted, fontSize = 11.sp) }
                 }
                 TextButton(onClick = onMoveDown, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text("↓ Move down", color = Muted, fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.ArrowDownward, contentDescription = "Move down", tint = Muted, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Move down", color = Muted, fontSize = 11.sp) }
                 }
             }
         }
@@ -485,11 +496,11 @@ private fun ServerDetailsDialog(
                 if (server.motd.isNotBlank()) MinecraftMotd(server.motd)
             }
         },
-        confirmButton = { TextButton(onClick = onRefresh) { Text("REFRESH", color = Green) } },
+        confirmButton = { TextButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(5.dp)); Text("REFRESH", color = Green) } },
         dismissButton = {
             Row {
-                TextButton(onClick = onDelete) { Text("DELETE", color = Color(0xFFFF7777)) }
-                TextButton(onClick = onDismiss) { Text("CLOSE", color = Muted) }
+                TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = null, tint = Color(0xFFFF7777), modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("DELETE", color = Color(0xFFFF7777)) }
+                TextButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("CLOSE", color = Muted) }
             }
         }
     )
