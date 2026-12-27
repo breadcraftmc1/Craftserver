@@ -35,7 +35,7 @@ function cleanHtml(v){
     return tag.startsWith("</")?("</"+name+">"):("<"+name+">");
   });
 }
-app.get("/uploads/:file",(q,r)=>{if(!/^[a-f0-9-]+\\.(jpg|jpeg|png|webp|gif)$/i.test(q.params.file))return r.sendStatus(404);r.sendFile(path.join(uploadDir,q.params.file));});
+app.get("/uploads/:file",(q,r)=>{if(!/^[a-f0-9-]+\.(jpg|jpeg|png|webp|gif)$/i.test(q.params.file))return r.sendStatus(404);r.sendFile(path.join(uploadDir,q.params.file));});
 const txt=(v,n=100)=>typeof v==="string"?v.trim().slice(0,n):"";
 function normalize(x,id){const edition=x.edition==="bedrock"?"bedrock":"java",host=txt(x.host,253),port=Number(x.port||(edition==="java"?25565:19132)),name=txt(x.name,50);if(!/^[a-zA-Z0-9.-]+$/.test(host)||!host||host.startsWith(".")||host.endsWith("."))throw Error("آدرس سرور معتبر نیست.");if(!Number.isInteger(port)||port<1||port>65535)throw Error("پورت معتبر نیست.");if(!name)throw Error("نام سرور را وارد کنید.");return{id:id||crypto.randomUUID(),name,edition,host,port,icon:txt(x.icon,8)||"⛏️",version:txt(x.version,30),description:txt(x.description,240)};}
 const cache=new Map();
