@@ -29,7 +29,7 @@ const uploadDir=path.join(DATA_DIR,"uploads");fs.mkdirSync(uploadDir,{recursive:
 const upload=multer({storage:multer.diskStorage({destination:uploadDir,filename:(req,file,cb)=>cb(null,crypto.randomUUID()+path.extname(file.originalname).toLowerCase())}),limits:{fileSize:3*1024*1024},fileFilter:(req,file,cb)=>cb(null,["image/jpeg","image/png","image/webp","image/gif"].includes(file.mimetype))});
 function cleanHtml(v){
   const allowed=["p","br","strong","b","em","i","ul","ol","li","h3","blockquote"];
-  return String(v||"").slice(0,12000).replace(/<\\/?([a-z0-9]+)(?:\\s[^>]*)?>/gi,(tag,name)=>{
+  return String(v||"").slice(0,12000).replace(/<\/?([a-z0-9]+)(?:\s[^>]*)?>/gi,(tag,name)=>{
     name=name.toLowerCase();
     if(!allowed.includes(name))return "";
     return tag.startsWith("</")?("</"+name+">"):("<"+name+">");
