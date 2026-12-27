@@ -27,7 +27,14 @@ function auth(req,res,next){const p=session(req.cookies.dc_admin||"");if(!p||!db
 const limiter=rateLimit({windowMs:900000,limit:8,standardHeaders:true,legacyHeaders:false});
 const uploadDir=path.join(DATA_DIR,"uploads");fs.mkdirSync(uploadDir,{recursive:true});
 const upload=multer({storage:multer.diskStorage({destination:uploadDir,filename:(req,file,cb)=>cb(null,crypto.randomUUID()+path.extname(file.originalname).toLowerCase())}),limits:{fileSize:3*1024*1024},fileFilter:(req,file,cb)=>cb(null,["image/jpeg","image/png","image/webp","image/gif"].includes(file.mimetype))});
-function cleanHtml(v){return String(v||"").slice(0,12000).replace(/<(?!\\/?(?:p|br|strong|b|em|i|ul|ol|li|h3|blockquote)\\b)[^>]*>/gi,"").replace(/\\s(on\\w+|style|class|id)\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)/gi,"").replace(/javascript:/gi,"");}
+function cleanHtml(v){
+  const allowed=["p","br","strong","b","em","i","ul","ol","li","h3","blockquote"];
+  return String(v||"").slice(0,12000).replace(/<\\/?([a-z0-9]+)(?:\\s[^>]*)?>/gi,(tag,name)=>{
+    name=name.toLowerCase();
+    if(!allowed.includes(name))return "";
+    return tag.startsWith("</")?("</"+name+">"):("<"+name+">");
+  });
+}
 app.get("/uploads/:file",(q,r)=>{if(!/^[a-f0-9-]+\\.(jpg|jpeg|png|webp|gif)$/i.test(q.params.file))return r.sendStatus(404);r.sendFile(path.join(uploadDir,q.params.file));});
 const txt=(v,n=100)=>typeof v==="string"?v.trim().slice(0,n):"";
 function normalize(x,id){const edition=x.edition==="bedrock"?"bedrock":"java",host=txt(x.host,253),port=Number(x.port||(edition==="java"?25565:19132)),name=txt(x.name,50);if(!/^[a-zA-Z0-9.-]+$/.test(host)||!host||host.startsWith(".")||host.endsWith("."))throw Error("آدرس سرور معتبر نیست.");if(!Number.isInteger(port)||port<1||port>65535)throw Error("پورت معتبر نیست.");if(!name)throw Error("نام سرور را وارد کنید.");return{id:id||crypto.randomUUID(),name,edition,host,port,icon:txt(x.icon,8)||"⛏️",version:txt(x.version,30),description:txt(x.description,240)};}
